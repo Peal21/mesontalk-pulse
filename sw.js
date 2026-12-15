@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pulsesense-ppg-v2';
+const CACHE_NAME = 'pulsesense-ppg-v3';
 const ASSETS = [
   './',
   './index.html',

@@ -157,8 +157,14 @@
       <!-- Saved Readings History -->
       <section class="panel-card">
         <div class="panel-header">
-          <h2>Measurement History</h2>
-          <button id="clearHistoryBtn" class="text-btn" type="button">Clear</button>
+          <div>
+            <h2>Measurement History</h2>
+            <span class="history-sub">লক হওয়া প্রতিটি রিডিং সময়সহ অটো-সেভ হয়</span>
+          </div>
+          <div class="history-actions">
+            <button id="exportCsvBtn" class="text-btn" type="button">Export CSV</button>
+            <button id="clearHistoryBtn" class="text-btn" type="button">Clear</button>
+          </div>
         </div>
         <ul id="historyList" class="history-list">
           <li class="empty-note">কোনো রিডিং সেভ করা হয়নি।</li>
