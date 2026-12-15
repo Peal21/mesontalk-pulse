@@ -42,6 +42,7 @@ const els = {
   diagRgb: document.getElementById('diagRgb'),
   diagSnr: document.getElementById('diagSnr'),
   historyList: document.getElementById('historyList'),
+  exportCsvBtn: document.getElementById('exportCsvBtn'),
   clearHistoryBtn: document.getElementById('clearHistoryBtn'),
 };
 
@@ -49,6 +50,10 @@ const engine = new PPGEngine({ targetFs: 50, analysisWindowSec: 9, minAnalysisSe
 const cameraSource = new CameraPPGSource(els.cameraVideo);
 const simSource = new PPGSimulatorSource(72);
 const waveformRenderer = new WaveformRenderer(els.waveformCanvas);
+
+const AUTO_LOG_INITIAL_DELAY_MS = 1500;
+const AUTO_LOG_INTERVAL_MS = 10000;
+const MAX_HISTORY_ITEMS = 200;
 
 let mode = 'camera'; // 'camera' | 'simulator'
 let isRunning = false;
@@ -58,6 +63,8 @@ let lastResult = null;
 let lastUiRenderMs = 0;
 let autoAeAttempted = false;
 let latestFps = 0;
+let lockedFirstSeenMs = null;
+let lastAutoLogMs = 0;
 
 function playPulseBeep() {
   if (!soundEnabled) return;
@@ -220,6 +227,25 @@ function renderResult(res) {
   }
 
   waveformRenderer.render(res.waveform, res.peakIndices, res.fs, isLocked);
+
+  // Automatic moment-by-moment history saving while locked with good SQI
+  const nowMs = performance.now();
+  if (isLocked && res.bpm !== null && res.sqi >= 45) {
+    if (lockedFirstSeenMs === null) {
+      lockedFirstSeenMs = nowMs;
+    }
+    const elapsedSinceLock = nowMs - lockedFirstSeenMs;
+    const elapsedSinceLastLog = nowMs - lastAutoLogMs;
+    if (
+      (lastAutoLogMs === 0 && elapsedSinceLock >= AUTO_LOG_INITIAL_DELAY_MS) ||
+      (lastAutoLogMs > 0 && elapsedSinceLastLog >= AUTO_LOG_INTERVAL_MS)
+    ) {
+      lastAutoLogMs = nowMs;
+      recordMeasurement(res, 'Auto');
+    }
+  } else if (res.state === CONTACT_STATE.NO_FINGER) {
+    lockedFirstSeenMs = null;
+  }
 }
 
 function handleFrame(frame) {
@@ -246,6 +272,8 @@ async function startSensor() {
   engine.reset();
   autoAeAttempted = false;
   lastUiRenderMs = 0;
+  lockedFirstSeenMs = null;
+  lastAutoLogMs = 0;
 
   try {
     if (mode === 'camera') {
@@ -280,6 +308,16 @@ async function startSensor() {
 }
 
 function stopSensor() {
+  if (
+    lastResult &&
+    lastResult.state === CONTACT_STATE.LOCKED &&
+    lastResult.bpm !== null &&
+    performance.now() - lastAutoLogMs >= 2500
+  ) {
+    lastAutoLogMs = performance.now();
+    recordMeasurement(lastResult, 'Auto');
+  }
+
   cameraSource.stop();
   simSource.stop();
   isRunning = false;
@@ -326,32 +364,75 @@ function renderHistory() {
     return;
   }
   els.historyList.innerHTML = items
-    .map(
-      (item) => `
+    .map((item) => {
+      const tagClass = item.kind === 'Manual' ? 'history-tag manual' : 'history-tag';
+      const rmssdLabel = item.rmssd && item.rmssd !== '--' ? ` · HRV ${item.rmssd}ms` : '';
+      const timeLabel = item.dateStr ? `${item.dateStr}, ${item.time}` : item.time;
+      return `
     <li class="history-item">
       <div>
         <strong>${item.bpm} BPM</strong>
-        <span style="color:var(--muted); margin-left:8px;">SQI ${item.sqi}% · PI ${item.pi}%</span>
+        <span class="${tagClass}">${item.kind || 'Auto'}</span>
+        <div style="color:var(--muted); font-size:0.74rem; margin-top:2px;">SQI ${item.sqi}% · PI ${item.pi}%${rmssdLabel}</div>
       </div>
-      <span style="color:var(--muted); font-size:0.76rem;">${item.time}</span>
+      <span style="color:var(--muted); font-size:0.74rem; text-align:right;">${timeLabel}</span>
     </li>
-  `
-    )
+  `;
+    })
     .join('');
+}
+
+function recordMeasurement(res, kind = 'Auto') {
+  if (!res || res.bpm === null) return;
+  const now = new Date();
+  const items = loadHistory();
+  items.unshift({
+    timestampIso: now.toISOString(),
+    dateStr: now.toLocaleDateString([], { month: 'short', day: 'numeric' }),
+    time: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+    bpm: res.bpm,
+    sqi: res.sqi,
+    pi: res.piPercent ? res.piPercent.toFixed(1) : '--',
+    rmssd: res.hrv?.rmssdMs ?? '--',
+    sdnn: res.hrv?.sdnnMs ?? '--',
+    channel: res.channel || '--',
+    mode,
+    kind,
+  });
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(items.slice(0, MAX_HISTORY_ITEMS)));
+  renderHistory();
 }
 
 function saveCurrentReading() {
   if (!lastResult || lastResult.bpm === null) return;
+  lastAutoLogMs = performance.now();
+  recordMeasurement(lastResult, 'Manual');
+}
+
+function exportHistoryCsv() {
   const items = loadHistory();
-  items.unshift({
-    bpm: lastResult.bpm,
-    sqi: lastResult.sqi,
-    pi: lastResult.piPercent ? lastResult.piPercent.toFixed(1) : '--',
-    rmssd: lastResult.hrv?.rmssdMs ?? '--',
-    time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-  });
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(items.slice(0, 15)));
-  renderHistory();
+  if (items.length === 0) return;
+  const header = 'Timestamp,BPM,SQI_Percent,Perfusion_Index_Percent,HRV_RMSSD_ms,HRV_SDNN_ms,Channel,Mode,Type';
+  const rows = items.map((x) =>
+    [
+      x.timestampIso || x.time,
+      x.bpm,
+      x.sqi,
+      x.pi,
+      x.rmssd,
+      x.sdnn ?? '--',
+      x.channel ?? '--',
+      x.mode ?? '--',
+      x.kind ?? 'Auto',
+    ].join(',')
+  );
+  const blob = new Blob([[header, ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `pulsesense-history-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
 }
 
 // Event Wiring
@@ -380,6 +461,7 @@ els.soundToggleBtn.addEventListener('click', () => {
 });
 
 els.saveReadingBtn.addEventListener('click', saveCurrentReading);
+els.exportCsvBtn.addEventListener('click', exportHistoryCsv);
 els.clearHistoryBtn.addEventListener('click', () => {
   localStorage.removeItem(STORAGE_KEY);
   renderHistory();
