@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#05070b" />
+  <title>PulseSense PPG — Real-Time Camera Heart Rate Monitor</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot" id="statusDot"></span>
+        <div>
+          <h1>PulseSense PPG</h1>
+          <p class="subtitle">Camera Photoplethysmography Engine</p>
+        </div>
+      </div>
+
+      <div class="mode-pills" role="tablist" aria-label="Input Source">
+        <button id="modeCameraBtn" class="pill active" type="button">Camera</button>
+        <button id="modeSimBtn" class="pill" type="button">Simulator</button>
+      </div>
+    </header>
+
+    <main class="dashboard">
+      <!-- Primary BPM & Status Card -->
+      <section class="hero-card">
+        <div class="hero-top">
+          <div class="heart-wrap">
+            <svg id="heartIcon" class="heart-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+            </svg>
+            <span id="stateBadge" class="state-badge">STANDBY</span>
+          </div>
+
+          <button id="soundToggleBtn" class="icon-btn" type="button" title="Pulse Sound On/Off" aria-pressed="false">
+            <span id="soundIcon">🔇</span>
+            <span class="btn-label">Beep</span>
+          </button>
+        </div>
+
+        <div class="bpm-row">
+          <div class="bpm-value" id="bpmValue">--</div>
+          <div class="bpm-meta">
+            <span class="bpm-unit">BPM</span>
+            <span class="hr-zone" id="hrZone">প্রস্তুত</span>
+          </div>
+        </div>
+
+        <div class="progress-track" id="calibTrack" aria-hidden="true">
+          <div class="progress-fill" id="calibFill"></div>
+        </div>
+
+        <p class="guidance-text" id="guidanceText">
+          শুরু করতে নিচের <strong>Start Sensor</strong> বাটনে চাপ দিন এবং পেছনের ক্যামেরা ও ফ্ল্যাশের ওপর আঙুল আলতো করে রাখুন।
+        </p>
+
+        <!-- Waveform Canvas -->
+        <div class="waveform-box">
+          <div class="waveform-header">
+            <span>PPG Plethysmograph (0.65–3.5 Hz Zero-Phase)</span>
+            <span id="channelTag" class="channel-tag">CH: --</span>
+          </div>
+          <canvas id="waveformCanvas"></canvas>
+        </div>
+
+        <!-- Primary Controls -->
+        <div class="controls-row">
+          <button id="startStopBtn" class="btn-primary" type="button">
+            Start Sensor
+          </button>
+          <button id="torchBtn" class="btn-secondary" type="button" disabled>
+            Flash: OFF
+          </button>
+          <button id="aeLockBtn" class="btn-secondary" type="button" disabled>
+            AE Lock
+          </button>
+          <button id="saveReadingBtn" class="btn-secondary" type="button" disabled>
+            Save
+          </button>
+        </div>
+      </section>
+
+      <!-- Vital Metrics Grid -->
+      <section class="metrics-grid">
+        <article class="metric-card">
+          <span class="metric-label">Signal Quality (SQI)</span>
+          <div class="metric-value" id="sqiValue">0%</div>
+          <div class="mini-bar"><div id="sqiBar" class="mini-fill"></div></div>
+        </article>
+
+        <article class="metric-card">
+          <span class="metric-label">Perfusion Index (PI)</span>
+          <div class="metric-value" id="piValue">--</div>
+          <span class="metric-sub">Capillary pulse strength</span>
+        </article>
+
+        <article class="metric-card">
+          <span class="metric-label">HRV (RMSSD)</span>
+          <div class="metric-value" id="rmssdValue">--</div>
+          <span class="metric-sub">Beat-to-beat recovery</span>
+        </article>
+
+        <article class="metric-card">
+          <span class="metric-label">HRV (SDNN)</span>
+          <div class="metric-value" id="sdnnValue">--</div>
+          <span class="metric-sub" id="fpsSub">FPS: --</span>
+        </article>
+      </section>
+
+      <!-- Simulator Panel (hidden in Camera mode) -->
+      <section class="panel-card hidden" id="simPanel">
+        <div class="panel-header">
+          <h2>DSP Calibration Simulator</h2>
+          <span class="chip">Synthetic PPG + Jitter</span>
+        </div>
+        <div class="sim-controls">
+          <label>
+            Target BPM: <strong id="simBpmLabel">72</strong>
+            <input id="simBpmSlider" type="range" min="45" max="175" value="72" />
+          </label>
+          <label class="checkbox-row">
+            <input id="simSatCheck" type="checkbox" />
+            <span>Simulate Red Channel Saturation (tests auto Green-channel fallback)</span>
+          </label>
+          <label class="checkbox-row">
+            <input id="simNoiseCheck" type="checkbox" />
+            <span>Add Motion / Sensor Noise</span>
+          </label>
+        </div>
+      </section>
+
+      <!-- Live Camera Preview & Technical Diagnostics -->
+      <section class="panel-card">
+        <div class="panel-header">
+          <h2>Sensor &amp; Estimator Diagnostics</h2>
+          <span id="torchSupportBadge" class="chip">Torch: Checking...</span>
+        </div>
+        <div class="diag-layout">
+          <div class="camera-preview-wrap">
+            <video id="cameraVideo" playsinline muted></video>
+            <div class="roi-box">ROI</div>
+          </div>
+          <div class="diag-stats">
+            <div><span>FFT Peak:</span> <strong id="diagFft">--</strong></div>
+            <div><span>Autocorr:</span> <strong id="diagAc">--</strong></div>
+            <div><span>IBI Mean:</span> <strong id="diagIbi">--</strong></div>
+            <div><span>RGB Mean:</span> <strong id="diagRgb">--</strong></div>
+            <div><span>SNR / Crest:</span> <strong id="diagSnr">--</strong></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Saved Readings History -->
+      <section class="panel-card">
+        <div class="panel-header">
+          <h2>Measurement History</h2>
+          <button id="clearHistoryBtn" class="text-btn" type="button">Clear</button>
+        </div>
+        <ul id="historyList" class="history-list">
+          <li class="empty-note">কোনো রিডিং সেভ করা হয়নি।</li>
+        </ul>
+      </section>
+
+      <!-- How to get highest accuracy & Notes -->
+      <section class="panel-card guide-card">
+        <h2>সর্বোচ্চ অ্যাকুরেসি পাওয়ার নিয়ম (Pulse Oximeter টিপস)</h2>
+        <ul>
+          <li><strong>আঙুলের অবস্থান:</strong> পেছনের মেইন ক্যামেরা ও ফ্ল্যাশলাইট দুটোই আঙুলের ডগা দিয়ে হালকাভাবে ঢেকে রাখুন।</li>
+          <li><strong>চাপ নিয়ন্ত্রণ:</strong> খুব জোরে চাপ দেবেন না — বেশি চাপ দিলে রক্ত প্রবাহ কমে যায় এবং পালস দুর্বল হয়ে পড়ে।</li>
+          <li><strong>স্থির থাকুন:</strong> সঠিক রিডিং লক হতে প্রথম ৪–৮ সেকেন্ড হাত ও আঙুল নড়াবেন না।</li>
+          <li><strong>ডিভাইস নোট:</strong> Android Chrome ব্রাউজারে ক্যামেরা + ফ্ল্যাশ (Torch) সরাসরি কাজ করে। iOS Safari ওয়েব ব্রাউজার থেকে ফ্ল্যাশ অন করার অনুমতি দেয় না (iPhone-এর জন্য ফ্ল্যাশ সহ নেটিভ iOS অ্যাপ বা বাহ্যিক আলো দরকার হয়)। এটি একটি প্রোজেক্ট/ওয়েলনেস টুল — মেডিকেল ডায়াগনোসিসের বিকল্প নয়।</li>
+        </ul>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
