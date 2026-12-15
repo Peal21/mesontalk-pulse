@@ -1,6 +1,6 @@
 {
-  "name": "PulseSense PPG — Heart Rate Monitor",
-  "short_name": "PulseSense",
+  "name": "MesonTalk Pulse — Camera Heart Rate Checker",
+  "short_name": "MesonTalk Pulse",
   "description": "Real-time camera + flashlight photoplethysmography (PPG) heart rate, HRV, and perfusion index monitor",
   "start_url": "./",
   "display": "standalone",

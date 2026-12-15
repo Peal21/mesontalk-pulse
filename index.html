@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#05070b" />
-  <title>PulseSense PPG — Real-Time Camera Heart Rate Monitor</title>
+  <meta name="theme-color" content="#0b0d11" />
+  <title>MesonTalk Pulse Checker</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
@@ -14,8 +14,8 @@
       <div class="brand">
         <span class="brand-dot" id="statusDot"></span>
         <div>
-          <h1>PulseSense PPG</h1>
-          <p class="subtitle">Camera Photoplethysmography Engine</p>
+          <h1>MesonTalk Pulse Checker</h1>
+          <p class="subtitle">Optical PPG Heart Rate &amp; HRV Monitor</p>
         </div>
       </div>
 
@@ -26,27 +26,52 @@
     </header>
 
     <main class="dashboard">
-      <!-- Primary BPM & Status Card -->
-      <section class="hero-card">
-        <div class="hero-top">
-          <div class="heart-wrap">
+      <!-- Instrument Monitor Display -->
+      <section class="monitor-card">
+        <div class="monitor-head">
+          <div class="status-group">
             <svg id="heartIcon" class="heart-icon" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
             </svg>
             <span id="stateBadge" class="state-badge">STANDBY</span>
           </div>
 
-          <button id="soundToggleBtn" class="icon-btn" type="button" title="Pulse Sound On/Off" aria-pressed="false">
-            <span id="soundIcon">🔇</span>
-            <span class="btn-label">Beep</span>
+          <button id="soundToggleBtn" class="icon-btn" type="button" title="Pulse Beep On/Off" aria-pressed="false">
+            <svg id="soundSvg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <line id="soundMuteLine1" x1="23" y1="9" x2="17" y2="15"></line>
+              <line id="soundMuteLine2" x1="17" y1="9" x2="23" y2="15"></line>
+            </svg>
+            <span id="soundLabel">Audio Off</span>
           </button>
         </div>
 
-        <div class="bpm-row">
-          <div class="bpm-value" id="bpmValue">--</div>
-          <div class="bpm-meta">
-            <span class="bpm-unit">BPM</span>
-            <span class="hr-zone" id="hrZone">প্রস্তুত</span>
+        <div class="readout-grid">
+          <div class="bpm-block">
+            <div class="bpm-label-row">
+              <span class="mono-label">PR / BPM</span>
+              <span class="hr-zone" id="hrZone">প্রস্তুত</span>
+            </div>
+            <div class="bpm-value" id="bpmValue">--</div>
+          </div>
+
+          <div class="side-telemetry">
+            <div class="tele-row">
+              <span>SQI</span>
+              <strong id="sqiValue">0%</strong>
+            </div>
+            <div class="tele-row">
+              <span>PI</span>
+              <strong id="piValue">--</strong>
+            </div>
+            <div class="tele-row">
+              <span>RMSSD</span>
+              <strong id="rmssdValue">--</strong>
+            </div>
+            <div class="tele-row">
+              <span>SDNN</span>
+              <strong id="sdnnValue">--</strong>
+            </div>
           </div>
         </div>
 
@@ -54,23 +79,29 @@
           <div class="progress-fill" id="calibFill"></div>
         </div>
 
+        <div class="sqi-strip">
+          <span>Signal Quality</span>
+          <div class="mini-bar"><div id="sqiBar" class="mini-fill"></div></div>
+          <span id="fpsSub" class="fps-tag">FPS: --</span>
+        </div>
+
         <p class="guidance-text" id="guidanceText">
-          শুরু করতে নিচের <strong>Start Sensor</strong> বাটনে চাপ দিন এবং পেছনের ক্যামেরা ও ফ্ল্যাশের ওপর আঙুল আলতো করে রাখুন।
+          শুরু করতে <strong>Start</strong> চাপুন এবং পেছনের ক্যামেরা ও ফ্ল্যাশের ওপর আঙুল আলতো করে রাখুন।
         </p>
 
-        <!-- Waveform Canvas -->
+        <!-- Oscilloscope PPG Plethysmograph -->
         <div class="waveform-box">
           <div class="waveform-header">
-            <span>PPG Plethysmograph (0.65–3.5 Hz Zero-Phase)</span>
+            <span>PLETH (0.65–3.5 Hz)</span>
             <span id="channelTag" class="channel-tag">CH: --</span>
           </div>
           <canvas id="waveformCanvas"></canvas>
         </div>
 
-        <!-- Primary Controls -->
+        <!-- Hardware Controls -->
         <div class="controls-row">
           <button id="startStopBtn" class="btn-primary" type="button">
-            Start Sensor
+            Start
           </button>
           <button id="torchBtn" class="btn-secondary" type="button" disabled>
             Flash: OFF
@@ -84,38 +115,11 @@
         </div>
       </section>
 
-      <!-- Vital Metrics Grid -->
-      <section class="metrics-grid">
-        <article class="metric-card">
-          <span class="metric-label">Signal Quality (SQI)</span>
-          <div class="metric-value" id="sqiValue">0%</div>
-          <div class="mini-bar"><div id="sqiBar" class="mini-fill"></div></div>
-        </article>
-
-        <article class="metric-card">
-          <span class="metric-label">Perfusion Index (PI)</span>
-          <div class="metric-value" id="piValue">--</div>
-          <span class="metric-sub">Capillary pulse strength</span>
-        </article>
-
-        <article class="metric-card">
-          <span class="metric-label">HRV (RMSSD)</span>
-          <div class="metric-value" id="rmssdValue">--</div>
-          <span class="metric-sub">Beat-to-beat recovery</span>
-        </article>
-
-        <article class="metric-card">
-          <span class="metric-label">HRV (SDNN)</span>
-          <div class="metric-value" id="sdnnValue">--</div>
-          <span class="metric-sub" id="fpsSub">FPS: --</span>
-        </article>
-      </section>
-
       <!-- Simulator Panel (hidden in Camera mode) -->
       <section class="panel-card hidden" id="simPanel">
         <div class="panel-header">
-          <h2>DSP Calibration Simulator</h2>
-          <span class="chip">Synthetic PPG + Jitter</span>
+          <h2>Signal Simulator</h2>
+          <span class="chip">Synthetic PPG</span>
         </div>
         <div class="sim-controls">
           <label>
@@ -124,7 +128,7 @@
           </label>
           <label class="checkbox-row">
             <input id="simSatCheck" type="checkbox" />
-            <span>Simulate Red Channel Saturation (tests auto Green-channel fallback)</span>
+            <span>Simulate Red Channel Saturation (Green fallback)</span>
           </label>
           <label class="checkbox-row">
             <input id="simNoiseCheck" type="checkbox" />
@@ -133,10 +137,10 @@
         </div>
       </section>
 
-      <!-- Live Camera Preview & Technical Diagnostics -->
+      <!-- Sensor Preview & Technical Readout -->
       <section class="panel-card">
         <div class="panel-header">
-          <h2>Sensor &amp; Estimator Diagnostics</h2>
+          <h2>Sensor Diagnostics</h2>
           <span id="torchSupportBadge" class="chip">Torch: Checking...</span>
         </div>
         <div class="diag-layout">
@@ -145,20 +149,20 @@
             <div class="roi-box">ROI</div>
           </div>
           <div class="diag-stats">
-            <div><span>FFT Peak:</span> <strong id="diagFft">--</strong></div>
-            <div><span>Autocorr:</span> <strong id="diagAc">--</strong></div>
-            <div><span>IBI Mean:</span> <strong id="diagIbi">--</strong></div>
-            <div><span>RGB Mean:</span> <strong id="diagRgb">--</strong></div>
-            <div><span>SNR / Crest:</span> <strong id="diagSnr">--</strong></div>
+            <div><span>FFT Peak</span> <strong id="diagFft">--</strong></div>
+            <div><span>Autocorr</span> <strong id="diagAc">--</strong></div>
+            <div><span>IBI Mean</span> <strong id="diagIbi">--</strong></div>
+            <div><span>RGB Mean</span> <strong id="diagRgb">--</strong></div>
+            <div><span>SNR / Crest</span> <strong id="diagSnr">--</strong></div>
           </div>
         </div>
       </section>
 
-      <!-- Saved Readings History -->
+      <!-- Timestamped Measurement Log -->
       <section class="panel-card">
         <div class="panel-header">
           <div>
-            <h2>Measurement History</h2>
+            <h2>Measurement Log</h2>
             <span class="history-sub">লক হওয়া প্রতিটি রিডিং সময়সহ অটো-সেভ হয়</span>
           </div>
           <div class="history-actions">
@@ -171,14 +175,14 @@
         </ul>
       </section>
 
-      <!-- How to get highest accuracy & Notes -->
+      <!-- Practical Usage Notes -->
       <section class="panel-card guide-card">
-        <h2>সর্বোচ্চ অ্যাকুরেসি পাওয়ার নিয়ম (Pulse Oximeter টিপস)</h2>
+        <h2>ব্যবহারের নিয়ম</h2>
         <ul>
           <li><strong>আঙুলের অবস্থান:</strong> পেছনের মেইন ক্যামেরা ও ফ্ল্যাশলাইট দুটোই আঙুলের ডগা দিয়ে হালকাভাবে ঢেকে রাখুন।</li>
-          <li><strong>চাপ নিয়ন্ত্রণ:</strong> খুব জোরে চাপ দেবেন না — বেশি চাপ দিলে রক্ত প্রবাহ কমে যায় এবং পালস দুর্বল হয়ে পড়ে।</li>
-          <li><strong>স্থির থাকুন:</strong> সঠিক রিডিং লক হতে প্রথম ৪–৮ সেকেন্ড হাত ও আঙুল নড়াবেন না।</li>
-          <li><strong>ডিভাইস নোট:</strong> Android Chrome ব্রাউজারে ক্যামেরা + ফ্ল্যাশ (Torch) সরাসরি কাজ করে। iOS Safari ওয়েব ব্রাউজার থেকে ফ্ল্যাশ অন করার অনুমতি দেয় না (iPhone-এর জন্য ফ্ল্যাশ সহ নেটিভ iOS অ্যাপ বা বাহ্যিক আলো দরকার হয়)। এটি একটি প্রোজেক্ট/ওয়েলনেস টুল — মেডিকেল ডায়াগনোসিসের বিকল্প নয়।</li>
+          <li><strong>চাপ নিয়ন্ত্রণ:</strong> অতিরিক্ত চাপ দেবেন না; জোরে চাপ দিলে ক্যাপিলারিতে রক্ত চলাচল কমে যায়।</li>
+          <li><strong>স্থির থাকুন:</strong> সঠিক রিডিং লক হতে প্রথম ৪–৮ সেকেন্ড হাত স্থির রাখুন।</li>
+          <li><strong>ব্রাউজার নোট:</strong> Android Chrome-এ ফ্ল্যাশ সরাসরি কাজ করে; iOS Safari ওয়েবপেজ থেকে ফ্ল্যাশ অন করতে দেয় না। এটি একটি ওয়েলনেস/প্রজেক্ট টুল, মেডিকেল ডিভাইসের বিকল্প নয়।</li>
         </ul>
       </section>
     </main>
