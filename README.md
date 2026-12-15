@@ -1,4 +1,4 @@
-# PulseSense PPG — Real-Time Camera Heart Rate & HRV Monitor
+# MesonTalk Pulse — Real-Time Camera Heart Rate Checker
 
 স্মার্টফোনের ক্যামেরা ও ফ্ল্যাশলাইট (LED Torch) ব্যবহার করে **রিয়েল-টাইম Photoplethysmography (PPG)** পদ্ধতিতে হার্ট রেট (BPM), Heart Rate Variability (HRV: RMSSD & SDNN), Perfusion Index (PI %), এবং Signal Quality Index (SQI %) পরিমাপ করার একটি পূর্ণাঙ্গ ওয়েব প্রজেক্ট (PWA)।
 

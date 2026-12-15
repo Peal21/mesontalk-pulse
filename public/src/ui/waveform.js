@@ -79,10 +79,10 @@ export class WaveformRenderer {
       points[i] = { x, y };
     }
 
-    // Gradient fill beneath waveform
+    // Gradient fill beneath waveform (subtle instrument shading, no neon glow)
     const grad = ctx.createLinearGradient(0, 0, 0, h);
-    grad.addColorStop(0, isLocked ? 'rgba(255, 45, 85, 0.30)' : 'rgba(255, 159, 10, 0.22)');
-    grad.addColorStop(1, 'rgba(255, 45, 85, 0.0)');
+    grad.addColorStop(0, isLocked ? 'rgba(16, 185, 129, 0.16)' : 'rgba(245, 158, 11, 0.12)');
+    grad.addColorStop(1, 'rgba(16, 185, 129, 0.0)');
 
     ctx.beginPath();
     ctx.moveTo(points[0].x, h);
@@ -94,20 +94,17 @@ export class WaveformRenderer {
     ctx.fillStyle = grad;
     ctx.fill();
 
-    // Main trace
+    // Main oscilloscope trace
     ctx.beginPath();
     for (let i = 0; i < points.length; i++) {
       if (i === 0) ctx.moveTo(points[i].x, points[i].y);
       else ctx.lineTo(points[i].x, points[i].y);
     }
-    ctx.strokeStyle = isLocked ? '#ff335f' : '#ff9f0a';
-    ctx.lineWidth = 2.4 * dpr;
+    ctx.strokeStyle = isLocked ? '#10b981' : '#f59e0b';
+    ctx.lineWidth = 2 * dpr;
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
-    ctx.shadowColor = isLocked ? 'rgba(255, 51, 95, 0.45)' : 'rgba(255, 159, 10, 0.35)';
-    ctx.shadowBlur = 8 * dpr;
     ctx.stroke();
-    ctx.shadowBlur = 0;
 
     // Systolic peak dots
     if (peakIndices && peakIndices.length > 0) {

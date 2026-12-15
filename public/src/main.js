@@ -12,7 +12,9 @@ const els = {
   heartIcon: document.getElementById('heartIcon'),
   stateBadge: document.getElementById('stateBadge'),
   soundToggleBtn: document.getElementById('soundToggleBtn'),
-  soundIcon: document.getElementById('soundIcon'),
+  soundLabel: document.getElementById('soundLabel'),
+  soundMuteLine1: document.getElementById('soundMuteLine1'),
+  soundMuteLine2: document.getElementById('soundMuteLine2'),
   bpmValue: document.getElementById('bpmValue'),
   hrZone: document.getElementById('hrZone'),
   calibFill: document.getElementById('calibFill'),
@@ -281,8 +283,8 @@ async function startSensor() {
       const info = await cameraSource.start(handleFrame);
 
       els.torchSupportBadge.textContent = info.torchSupported
-        ? 'Torch: Supported ✓'
-        : 'Torch: Unavailable (Use external light)';
+        ? 'Torch: Ready'
+        : 'Torch: Unavailable';
       els.torchBtn.disabled = !info.torchSupported;
       els.torchBtn.textContent = info.torchEnabled ? 'Flash: ON' : 'Flash: OFF';
       els.torchBtn.classList.toggle('on', info.torchEnabled);
@@ -298,7 +300,7 @@ async function startSensor() {
     }
 
     isRunning = true;
-    els.startStopBtn.textContent = 'Stop Sensor';
+    els.startStopBtn.textContent = 'Stop';
     els.startStopBtn.classList.add('running');
   } catch (err) {
     els.stateBadge.textContent = 'ERROR';
@@ -321,7 +323,7 @@ function stopSensor() {
   cameraSource.stop();
   simSource.stop();
   isRunning = false;
-  els.startStopBtn.textContent = 'Start Sensor';
+  els.startStopBtn.textContent = 'Start';
   els.startStopBtn.classList.remove('running');
   els.torchBtn.disabled = true;
   els.torchBtn.textContent = 'Flash: OFF';
@@ -345,8 +347,8 @@ function switchMode(nextMode) {
   els.bpmValue.textContent = '--';
   els.guidanceText.textContent =
     mode === 'simulator'
-      ? 'সিমুলেটর মোড চালু আছে — স্লাইডার দিয়ে যেকোনো BPM সেট করে Start Sensor চাপুন।'
-      : 'শুরু করতে Start Sensor চাপুন এবং ক্যামেরা ও ফ্ল্যাশে আঙুল রাখুন।';
+      ? 'সিমুলেটর মোড চালু আছে — স্লাইডার দিয়ে যেকোনো BPM সেট করে Start চাপুন।'
+      : 'শুরু করতে Start চাপুন এবং পেছনের ক্যামেরা ও ফ্ল্যাশের ওপর আঙুল রাখুন।';
 }
 
 function loadHistory() {
@@ -456,7 +458,9 @@ els.aeLockBtn.addEventListener('click', async () => {
 
 els.soundToggleBtn.addEventListener('click', () => {
   soundEnabled = !soundEnabled;
-  els.soundIcon.textContent = soundEnabled ? '🔊' : '🔇';
+  els.soundLabel.textContent = soundEnabled ? 'Audio On' : 'Audio Off';
+  els.soundMuteLine1.classList.toggle('hidden', soundEnabled);
+  els.soundMuteLine2.classList.toggle('hidden', soundEnabled);
   els.soundToggleBtn.setAttribute('aria-pressed', String(soundEnabled));
 });
 
